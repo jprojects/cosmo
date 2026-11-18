@@ -4,4 +4,13 @@ DirectoryIndex index.php
 # Corta la herencia de las reglas del .htaccess de la raíz (evita un bucle public/public/…)
 <IfModule mod_rewrite.c>
     RewriteEngine On
+
+    # Cabecera Authorization para la API de ingesta (PHP en CGI/FastCGI la pierde)
+    RewriteCond %{HTTP:Authorization} .
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+    # API de ingesta de las sincronizaciones con URL limpia: /api/v1/runs/start → index.php?r=sync-api&p=runs/start
+    # (sin mod_rewrite vale index.php/api/v1/…)
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^api/v1/(.*)$ index.php?r=sync-api&p=$1 [QSA,L]
 </IfModule>

@@ -586,4 +586,32 @@
       busy(b, false);
     });
   }
+
+  // ---------------------------------------------------------------- sincronizaciones
+
+  // Filtros que se aplican al cambiar (sin botón)
+  document.addEventListener('change', (e) => {
+    if (e.target.matches('select[data-autosubmit]')) e.target.form?.requestSubmit();
+  });
+
+  // «Explicar error (IA)»: la explicación se guarda; «Volver a pedir» la regenera
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-explain], [data-explain-again]');
+    if (!b) return;
+    const src = b.matches('[data-explain]') ? b : $(`[data-explain="${b.dataset.explainAgain}"]`);
+    const n = src.dataset.explain;
+    const out = $(`[data-explain-out="${n}"]`);
+    if (b === src && !out.hidden && out.dataset.loaded) { out.hidden = true; return; }
+    busy(b, true, 'Pensando…');
+    try {
+      const r = await api(src.dataset.url, { uuid: src.dataset.uuid, d: src.dataset.d, n, refresh: b === src ? '' : '1' });
+      out.innerHTML = r.html + `<div class="cs-explain-foot">${icon('sparkles')}<span>${esc(r.model)} · ${esc(when(r.at))}</span>
+        <button class="cs-btn cs-btn-sm cs-btn-ghost" type="button" data-explain-again="${esc(n)}">${icon('refresh-cw')} Volver a pedir</button></div>`;
+      out.dataset.loaded = '1';
+      out.hidden = false;
+    } catch (err) {
+      toast('error', err.message);
+    }
+    busy(b, false);
+  });
 })();

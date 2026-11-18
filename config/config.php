@@ -84,5 +84,43 @@ return [
         'format' => 'slack',
     ],
 
+    // Software de AFI: accesos directos en «Software». icon = nombre de templates/icons.php.
+    // En config.local.php se sustituye la lista entera (no se mezcla).
+    'software' => [
+        ['name' => 'Pulsar', 'url' => 'https://pulsar.aficat.com', 'description' => 'Auditorías SEO y análisis GEO (visibilidad en los buscadores con IA) y textos legales', 'icon' => 'search'],
+        ['name' => 'SAT', 'url' => 'https://sat.aficat.com', 'description' => 'Help desk: incidencias, horas y wiki de los proyectos (Asteroid)', 'icon' => 'life-buoy'],
+        ['name' => 'Stellar', 'url' => 'https://stellar.aficat.com', 'description' => 'Escáner de vulnerabilidades de webs y código, con informes para resolverlas', 'icon' => 'shield-alert'],
+    ],
+
+    // Sincronizaciones de las webs de AFI (ecommerce ↔ FactuSOL, usuarios ↔ Campaign Monitor…). Cada web informa
+    // con client/SyncLogger.php a la API de ingesta (?r=sync-api o /api/v1/…). Datos en storage/data/sync/.
+    'sync' => [
+        'public_url' => null,          // URL de Cosmo para los enlaces de los avisos (p. ej. https://cosmo.aficat.com)
+        'events_days' => 30,           // días que se guardan los eventos (con extractos) y el índice de referencias
+        'runs_days' => 180,            // días que se guardan las ejecuciones; después quedan solo los totales diarios
+        'alerts_days' => 90,           // días que se guardan las alertas resueltas
+        'rate_limit' => 120,           // peticiones por minuto y web
+        'max_payload' => 1048576,      // bytes por petición
+        'hung_minutes' => 120,         // una ejecución sin cerrar después de esto se da por colgada
+        'default_grace' => 15,         // minutos de margen por defecto de las integraciones nuevas
+        'default_channels' => ['webhook'],   // webhook (el de 'notify') | email | telegram | helpdesk
+        'reminder_hours' => 6,         // resumen de las alertas que siguen abiertas
+        // Umbrales: más de failed_pct % de ejecuciones con fallos en las últimas «runs», o una ejecución que tarda
+        // más de slow_factor veces la media de las anteriores
+        'threshold' => ['runs' => 10, 'failed_pct' => 50, 'slow_factor' => 3],
+        'email' => [
+            'to' => [],                // destinatarios
+            'from' => null,
+            // Sin smtp.host se usa mail() de PHP. secure: tls (STARTTLS, puerto 587) | ssl (puerto 465) | none
+            'smtp' => ['host' => null, 'port' => 587, 'user' => null, 'pass' => null, 'secure' => 'tls'],
+        ],
+        'telegram' => ['bot_token' => null, 'chat_id' => null],
+        // Incidencia en Asteroid (SAT) con su API: token personal (Perfil → API) y proyecto por defecto
+        // (el de cada web, si lo tiene, manda)
+        'helpdesk' => ['url' => 'https://sat.aficat.com', 'token' => null, 'project_id' => null, 'priority' => 'normal'],
+        // «Explicar error (IA)»: API de Claude. Sin api_key se usa ANTHROPIC_API_KEY del entorno.
+        'ai' => ['api_key' => null, 'model' => 'claude-opus-5-5', 'effort' => 'low'],
+    ],
+
     'storage_dir' => dirname(__DIR__) . '/storage',
 ];

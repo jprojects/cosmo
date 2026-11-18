@@ -2,7 +2,8 @@
 
 Panel central para controlar las instalaciones de **Quasar**, **Neutron**, **Nebula** y las aplicaciones que vengan: ver
 en qué versión está cada una y cómo están, actualizarlas desde GitHub, hacer y guardar copias de seguridad y
-saber quién hizo qué.
+saber quién hizo qué. También supervisa las **sincronizaciones** de las webs de AFI (ecommerce ↔ FactuSOL, usuarios ↔
+Campaign Monitor…) y reúne los accesos al **software** interno.
 
 PHP 8.1+ sin dependencias y **sin base de datos**: los datos son ficheros JSON en `storage/`.
 Habla con cada instalación por su API remota (`?r=remote`): la definió Quasar (0.2.0 o superior) y Neutron
@@ -34,6 +35,10 @@ alta para actualizarlas y hacer copias.
 - **Campañas** (Neutron 1.14.0+): avisos de AFI en el inicio del panel de las webs (`/admin/`), con un botón a una
   página (un servicio, una promoción), para todas las webs o para unas concretas y con fecha de caducidad. Vistas y
   clics de cada una.
+- **Sincronizaciones** de las webs de AFI: cada web informa de sus ejecuciones con `client/SyncLogger.php`; Cosmo
+  enseña el estado de todas, el detalle de cada ejecución y de cada registro fallido, busca por referencia, avisa si
+  una falla o deja de ejecutarse y permite relanzarla o reintentar registros (ver abajo).
+- **Software**: accesos directos a las herramientas internas (Pulsar, SAT, Stellar…), en `software` de la configuración.
 - **Avisos por webhook** (Slack/Mattermost, Discord, ntfy o JSON) cuando una instalación cae o se recupera,
   o falla una copia o una actualización.
 - Usuarios en la configuración, con tres roles.
@@ -54,13 +59,16 @@ raíz lo redirige todo allí).
 
 ### Cron
 
-Comprobaciones y copias programadas:
+Comprobaciones, copias programadas y sincronizaciones:
 
 ```cron
-*/10 * * * * php /ruta/a/cosmo/bin/cron.php --quiet
+*/10 * * * * php /ruta/a/cosmo/bin/cron.php --check --backups --quiet
+*/5 * * * *  php /ruta/a/cosmo/bin/cron.php --sync --quiet
 ```
 
-`--check` solo comprueba, `--backups` solo hace las copias programadas. Nunca corren dos a la vez.
+`--check` solo comprueba, `--backups` solo hace las copias programadas y `--sync` las tareas de las sincronizaciones
+(sin opciones, todo). Nunca corren dos a la vez; las sincronizaciones tienen su propio bloqueo, para que una copia larga
+no retrase sus avisos.
 
 ### Aplicaciones y GitHub
 
@@ -167,6 +175,93 @@ no responde, se conservan sus últimas cifras y la campaña lo marca.
 Las webs con una versión anterior a Neutron 1.14.0, o de las que no hay estado, no se tocan y salen en la lista para
 actualizarlas. Datos en `storage/data/campaigns.json`. Crear y editar requiere el permiso `manage`; enviar, `operate`.
 
+## Sincronizaciones
+
+Panel para supervisar las sincronizaciones que corren en las webs de AFI. **Cosmo no ejecuta la sincronización**: cada web
+sigue sincronizando como hasta ahora e **informa** a Cosmo con un cliente ligero. Sin base de datos, como el resto: todo
+el acceso a los datos está en `Services/Sync/SyncStore` (ficheros en `storage/data/sync/`), así que pasar a MySQL un día
+sería cambiar esa clase.
+
+**Pantallas** (*Sincronizaciones*): resumen (semáforo por web e integración, ejecuciones y % de correctas en 24 h,
+registros fallidos pendientes, alertas abiertas y ejecuciones por hora de 48 h), ejecuciones (filtros por web,
+integración, estado y fechas), detalle de una ejecución (eventos con la petición y la respuesta, **Reintentar** los
+reintentables y **Explicar error** con IA), integraciones (frecuencia esperada, margen, canales de aviso, silenciar),
+webs (token, secreto HMAC, **Probar conexión**), buscador por referencia (`1234`, `A-2026-0099`: todo su historial) y
+alertas. Ver: todos los roles; relanzar, reintentar, explicar, silenciar y resolver: `operator`; webs e integraciones:
+`admin`. Todo queda en la actividad.
+
+### En cada web
+
+1. *Webs → Nueva web*: Cosmo genera el **token de ingesta** y el **secreto HMAC** y los enseña **una sola vez** (guarda
+   solo el sha256 del token y el secreto cifrado). Se pueden renovar.
+2. Copia `client/SyncLogger.php` (PHP 8.1+, un fichero, solo cURL; también se descarga desde la ficha de la web) y úsalo
+   en el script de la sincronización:
+
+   ```php
+   require_once __DIR__ . '/SyncLogger.php';
+   $log = SyncLogger::start('factusol_pedidos', ['endpoint' => 'https://cosmo.aficat.com/index.php/api/v1', 'token' => '…', 'trigger' => 'cron']);
+   foreach ($pedidos as $p) {
+       try {
+           $res = $factusol->crearFactura($p);
+           $log->item(true, "Pedido {$p->id} sincronizado", ['local_ref' => $p->id, 'remote_ref' => $res->codigo]);
+       } catch (Throwable $e) {
+           $log->item(false, $e->getMessage(), ['local_ref' => $p->id, 'request' => $payload, 'response' => $respuesta, 'retryable' => true]);
+       }
+   }
+   $log->finish();     // ok, o warning si algún registro ha fallado; $log->fail($e) para un error que la aborta
+   ```
+
+   Nunca rompe la sincronización: no lanza excepciones, espera como mucho 3 s y, si Cosmo no responde, lo guarda en una
+   cola local que reenvía la siguiente ejecución (lo que Cosmo rechaza con 4xx no se repite). Enmascara emails,
+   teléfonos, NIF, IBAN, tarjetas, contraseñas y tokens antes de enviar (y Cosmo lo vuelve a hacer). Si el script acaba
+   sin `finish()` (un `exit`, un error fatal), la ejecución se cierra con error. Los registros correctos sin referencia
+   solo cuentan; los que la tienen van al índice del buscador (sin detalle). También `SyncLogger::heartbeat()` para
+   procesos largos y `SyncLogger::ping()`. `php client/test-sync.php --endpoint=… --token=…` simula una sincronización.
+3. La integración aparece sola la primera vez que la web informa. En *Integraciones*, ponle nombre y, si corre con un
+   cron, **cada cuántos minutos** y el margen: así Cosmo avisa si deja de ejecutarse.
+4. Opcional, para **relanzar y reintentar** desde el panel: un endpoint en la web con `client/SyncPanelResync.php`
+   (`SyncPanelResync::handle($secreto, fn ($integracion, $refs) => …, ['factusol_pedidos'])`), y su URL en la ficha.
+   Cosmo firma cada petición (`X-SP-Timestamp`, `X-SP-Signature` = HMAC-SHA256 de timestamp + cuerpo, ±5 min); la web
+   responde 202 y la lanza con `trigger => 'panel'` (solo los `local_refs` si es un reintento). En Joomla, una tarea de un
+   componente o plugin; en el framework de AFI, una vista que llama al modelo de la sincronización.
+
+### API de ingesta
+
+`index.php/api/v1/…` (también `/api/v1/…` con el `.htaccess` de `public/`, o `index.php?r=sync-api&p=…`), solo por HTTPS,
+con `Authorization: Bearer <token>`: `GET ping`, `POST runs/start`, `POST runs/events` (máx. 500), `POST runs/finish` y
+`POST heartbeat`. JSON `{"ok": true}` o `{"ok": false, "error": "…"}`. Idempotente por `run_uuid`; un `finish` (o unos
+eventos) de una ejecución cuyo `start` se perdió la crea igualmente. Límites: 120 peticiones por minuto y web
+(`sync.rate_limit`, 429) y 1 MB por petición (413).
+
+### Avisos
+
+`bin/cron.php --sync` (cada 5 minutos) marca como **caída** la integración que pasa «cada» + margen sin ejecución ni
+heartbeat, da por **colgada** (error) la ejecución abierta más de 2 h, manda el **resumen** de las alertas abiertas cada
+6 h y aplica la retención de noche. Además hay alerta por **error** de una ejecución y por **umbral** (más del 50 % de las
+últimas 10 con fallos, o una que tarda más de 3 veces la media: `sync.threshold`). Una alerta no se repite mientras
+sigue abierta (cuenta las veces); una ejecución correcta la resuelve y avisa de que se ha recuperado. Se puede
+silenciar una integración unas horas.
+
+Canales por integración, configurados en `sync` de `config.local.php`: **webhook** (el de `notify`), **email**
+(`sync.email`: SMTP con STARTTLS/SSL, o `mail()`), **Telegram** (`sync.telegram`: bot y chat) e **incidencia en SAT**
+(`sync.helpdesk`: la API de Asteroid con un token personal; el proyecto, el de la ficha de la web o el de por defecto).
+Para que los avisos lleven enlace a la ejecución, `sync.public_url`.
+
+**Explicar error (IA)** manda el mensaje y los extractos (ya enmascarados) del evento a la API de Claude
+(`sync.ai`: `api_key` o `ANTHROPIC_API_KEY`; por defecto `claude-opus-5-5` con esfuerzo bajo) y guarda la explicación.
+
+### Datos y retención
+
+Eventos con extractos, detalle de las ejecuciones e índice de referencias: 30 días (`sync.events_days`). Resumen de las
+ejecuciones: 180 días (`sync.runs_days`); antes de borrarlo pasa a totales diarios (`stats.json`). Alertas resueltas:
+90 días.
+
+## Software
+
+*Software* enseña tarjetas con los accesos directos a las herramientas internas de AFI. Se definen en `software`
+(`config/config.php`: nombre, URL, descripción e icono de `templates/icons.php`); en `config.local.php` se sustituye
+la lista entera.
+
 ## Cómo es una actualización
 
 Desde la ficha (o varias a la vez desde el panel), Cosmo:
@@ -242,12 +337,15 @@ carpeta local de la web. Hace falta lo mismo que para `generar.py` (Python con P
 ```
 config/            config.php (+ config.local.php: clave, usuarios, token de GitHub; no versionar)
 bin/               setup.php · hash-password.php · cron.php · api-token.php · mcp.php (MCP para Claude Code)
+client/            SyncLogger.php · SyncPanelResync.php · test-sync.php (para las webs con sincronizaciones)
 public/index.php   único punto de entrada
 src/Core/          App (rutas), Auth, Session, View, Store (JSON), Crypto, Log
 src/Services/      Apps, Installations, QuasarClient, GitHub, Monitor, Health, Operations, LocalBackups, Activity, Notifier
+src/Services/Sync/ SyncStore (datos), SyncIngest (API), SyncAlerts, Channels, SmtpMailer, SyncMonitor (cron), Resync, Explainer, Mask
 src/Controllers/   una clase por pantalla
 templates/         plantillas PHP, assets/ (CSS y JS sin dependencias) e icons.php (Lucide)
-storage/data/      installations.json (tokens cifrados), status/, history/, activity.jsonl, schedule.json, campaigns.json
+storage/data/      installations.json (tokens cifrados), status/, history/, activity.jsonl, schedule.json, campaigns.json,
+                   sync/ (webs, integraciones, ejecuciones por día, índice de referencias, alertas)
 storage/backups/   copias guardadas en Cosmo, por instalación
 storage/packages/  ZIP de cada versión ({aplicación}-X.Y.Z.zip)
 storage/cache/     etiquetas y CHANGELOG de GitHub, por aplicación
@@ -280,5 +378,8 @@ return [
 - Restringe la API de cada instalación a la IP de Cosmo con `remote.allow_ips`.
 - Las contraseñas del FTP de los servidores y del SMTP de las plantillas se guardan cifradas con la misma clave.
   Quien tenga acceso de administrador a Cosmo puede instalar en esos servidores: protege bien ese acceso.
+- Sincronizaciones: token de ingesta por web (solo su sha256, revocable y renovable), secreto HMAC cifrado, API solo por
+  HTTPS con límite por minuto y tamaño, enmascarado en la web y otra vez en Cosmo, retención limitada y acciones
+  remotas firmadas con caducidad de 5 minutos.
 - El instalador de las instalaciones nuevas es de un solo uso: clave aleatoria de 256 bits (solo su sha256 en el
   servidor), 15 minutos de vida, se borra al terminar (también si falla) y no sobrescribe una instalación existente.

@@ -232,6 +232,36 @@ final class View
         return $ts === false ? '—' : date('d/m/Y H:i', $ts);
     }
 
+    /** Insignia del estado de una sincronización (ok, warning, error, running, stale) con icono y texto */
+    public function syncStatus(?string $status): string
+    {
+        [$class, $icon, $label] = match ($status) {
+            'ok' => ['success', 'circle-check', 'Correcta'],
+            'warning' => ['warning', 'triangle-alert', 'Con fallos'],
+            'error' => ['danger', 'circle-x', 'Error'],
+            'running' => ['info', 'loader-circle', 'En curso'],
+            'stale' => ['danger', 'clock', 'Caída'],
+            default => ['', 'circle-dot', 'Sin datos'],
+        };
+        return '<span class="cs-badge' . ($class !== '' ? ' cs-badge-' . $class : '') . '">' . $this->icon($icon, 'cs-icon-sm') . ' ' . $label . '</span>';
+    }
+
+    /** Duración en ms: "850 ms", "12,4 s", "3 min 05 s" */
+    public function duration(?int $ms): string
+    {
+        if ($ms === null) {
+            return '—';
+        }
+        if ($ms < 1000) {
+            return $ms . ' ms';
+        }
+        if ($ms < 60000) {
+            return number_format($ms / 1000, 1, ',', '.') . ' s';
+        }
+        $s = intdiv($ms, 1000);
+        return $s >= 3600 ? sprintf('%d h %02d min', intdiv($s, 3600), intdiv($s % 3600, 60)) : sprintf('%d min %02d s', intdiv($s, 60), $s % 60);
+    }
+
     /** <time> con la fecha completa en el title y el tiempo relativo como texto */
     public function time(?string $date): string
     {

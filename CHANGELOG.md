@@ -2,6 +2,19 @@
 
 Formato: una sección por versión, la más reciente arriba. Cada versión se etiqueta en git como `vX.Y.Z`.
 
+## 0.8.0 — 2026-11-18
+
+- **Sincronizaciones** de las webs de AFI (ecommerce ↔ FactuSOL, usuarios ↔ Campaign Monitor…): las webs informan con
+  `client/SyncLogger.php` (PHP 8.1+, sin dependencias, con cola local si Cosmo no responde y enmascarado de datos
+  personales) a una API de ingesta nueva (`index.php/api/v1/…`, token por web, idempotente, auto-registro de las
+  integraciones). Resumen con semáforo, KPI y ejecuciones por hora; ejecuciones con filtros y su detalle con la petición
+  y la respuesta de cada registro fallido; buscador por referencia; alertas por error, caída (heartbeat), ejecución
+  colgada y umbral, sin repetirse y con resumen periódico, por webhook, email (SMTP), Telegram o incidencia en SAT;
+  silenciar; relanzar y reintentar registros con una petición firmada (HMAC) a la web (`client/SyncPanelResync.php`);
+  «Explicar error» con la API de Claude. Retención: 30 días de eventos, 180 de ejecuciones (luego totales diarios).
+- `bin/cron.php --sync` (cada 5 minutos), con su propio bloqueo.
+- **Software**: accesos directos a las herramientas internas (Pulsar, SAT, Stellar), en `software` de la configuración.
+
 ## 0.7.1 — 2026-11-16
 
 - Guía de edición: aviso cuando la de una web es de una edición anterior del editor y el panel (Neutron 1.30.0+,

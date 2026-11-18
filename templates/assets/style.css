@@ -307,3 +307,52 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 .cs-browser-list .cs-icon { color: var(--warning); }
 .cs-provision-done { border-color: color-mix(in srgb, var(--success) 40%, var(--border)); }
 .cs-secret { font-size: 15px; padding: 3px 8px; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 4px; margin-right: 6px; user-select: all; }
+
+/* ------------------------------------------------------------------ software */
+
+.cs-apps { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+.cs-app-card { display: flex; gap: 14px; align-items: flex-start; padding: 18px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; color: var(--text); transition: border-color .15s, box-shadow .15s, transform .15s; }
+.cs-app-card:hover { text-decoration: none; border-color: var(--primary); box-shadow: 0 6px 20px color-mix(in srgb, var(--primary) 14%, transparent); transform: translateY(-1px); }
+.cs-app-icon { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--primary-soft); color: var(--primary); flex-shrink: 0; }
+.cs-app-icon .cs-icon { width: 22px; height: 22px; }
+.cs-app-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.cs-app-text strong { font-size: 15px; }
+.cs-app-desc { color: var(--text-muted); }
+.cs-app-host { color: var(--primary); font-size: 12px; margin-top: 4px; }
+
+/* ------------------------------------------------------------------ sincronizaciones */
+
+.cs-sitegrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 0 16px; align-items: start; }
+.cs-semaphore { list-style: none; margin: 0; padding: 4px 0; }
+.cs-semaphore a { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; padding: 7px 14px; color: var(--text); }
+.cs-semaphore a:hover { background: var(--row-hover); text-decoration: none; }
+.cs-semaphore li.is-off { opacity: .55; }
+.cs-semaphore-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Ejecuciones por hora: barras apiladas por estado (colores de estado de Cosmo, con leyenda y tooltip) */
+.cs-legend { display: inline-flex; gap: 14px; font-size: 12px; color: var(--text-muted); flex-wrap: wrap; }
+.cs-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.cs-swatch { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+.cs-swatch-ok, .cs-hbar-ok { background: var(--success); }
+.cs-swatch-warning, .cs-hbar-warning { background: var(--warning); }
+.cs-swatch-error, .cs-hbar-error { background: var(--danger); }
+.cs-hbars { display: flex; gap: 2px; height: 120px; align-items: flex-end; border-bottom: 1px solid var(--border); }
+.cs-hbar { flex: 1; height: 100%; display: flex; align-items: flex-end; min-width: 3px; border-radius: 3px 3px 0 0; }
+.cs-hbar:hover { background: var(--row-hover); }
+.cs-hbar-stack { width: 100%; display: flex; flex-direction: column; gap: 2px; border-radius: 3px 3px 0 0; overflow: hidden; min-height: 2px; }
+.cs-hbar-stack > span { flex-basis: 0; min-height: 2px; }
+.cs-hbars-axis { display: flex; justify-content: space-between; margin-top: 4px; }
+
+.cs-events { list-style: none; margin: 0; padding: 0; }
+.cs-events > li { padding: 8px 14px; border-bottom: 1px solid var(--border); }
+.cs-events > li:last-child { border-bottom: 0; }
+.cs-event-head { display: flex; gap: 8px; align-items: flex-start; }
+.cs-event-head .cs-icon { margin-top: 1px; }
+.cs-event-msg { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.cs-event-msg .cs-badge { margin-left: 4px; }
+.cs-event-detail { margin: 6px 0 0 24px; }
+.cs-event-detail summary { cursor: pointer; color: var(--text-muted); }
+.cs-excerpts { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 10px; margin-top: 6px; }
+.cs-excerpt { margin: 4px 0 0; padding: 8px 10px; background: var(--surface-alt); border: 1px solid var(--border); border-radius: var(--radius); font-family: var(--mono); font-size: 11.5px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 320px; overflow: auto; }
+.cs-explain { margin: 8px 0 0 24px; padding: 10px 12px; border-left: 3px solid var(--primary); background: var(--primary-soft); border-radius: 0 var(--radius) var(--radius) 0; }
+.cs-explain-foot { display: flex; gap: 10px; align-items: center; margin-top: 6px; font-size: 11.5px; color: var(--text-muted); }

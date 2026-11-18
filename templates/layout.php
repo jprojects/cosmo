@@ -19,6 +19,8 @@ $nav = [
     ['releases', 'Versiones', 'tag', ['releases']],
     ...($this->can('manage') ? [['servers', 'Servidores', 'server-cog', ['servers', 'server-edit', 'server-save', 'provision', 'provision-run', 'app-template', 'app-template-save']]] : []),
     ['campaigns', 'Campañas', 'megaphone', ['campaigns', 'campaign-edit', 'campaign-save']],
+    ['sync', 'Sincronizaciones', 'arrow-left-right', ['sync', 'sync-runs', 'sync-run', 'sync-integrations', 'sync-integration', 'sync-integration-save', 'sync-sites', 'sync-site-edit', 'sync-site-save', 'sync-search', 'sync-alerts']],
+    ['software', 'Software', 'layout-grid', ['software']],
     ['activity', 'Actividad', 'history', ['activity']],
 ];
 ?>
@@ -90,6 +92,6 @@ $nav = [
   </div>
 </div>
 <div class="cs-toasts" id="cs-toasts" aria-live="polite"></div>
-<?= $this->iconSprite(['circle-check', 'circle-x', 'triangle-alert', 'info', 'loader-circle', 'x', 'download', 'trash-2', 'archive', 'database', 'hard-drive', 'cloud-download', 'folder', 'corner-left-up', 'check']) ?>
+<?= $this->iconSprite(['circle-check', 'circle-x', 'triangle-alert', 'info', 'loader-circle', 'x', 'download', 'trash-2', 'archive', 'database', 'hard-drive', 'cloud-download', 'folder', 'corner-left-up', 'check', 'sparkles', 'refresh-cw']) ?>
 </body>
 </html>

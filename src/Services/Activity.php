@@ -34,6 +34,19 @@ final class Activity
         'maintenance.on' => 'Mantenimiento activado',
         'maintenance.off' => 'Mantenimiento desactivado',
         'releases.refresh' => 'Versiones recargadas',
+        'sync.site.create' => 'Sync: alta de web',
+        'sync.site.update' => 'Sync: edición de web',
+        'sync.site.delete' => 'Sync: baja de web',
+        'sync.token.rotate' => 'Sync: token nuevo',
+        'sync.secret.rotate' => 'Sync: secreto HMAC nuevo',
+        'sync.test' => 'Sync: prueba de conexión',
+        'sync.integration.update' => 'Sync: edición de integración',
+        'sync.integration.delete' => 'Sync: baja de integración',
+        'sync.resync' => 'Sync: relanzada',
+        'sync.retry' => 'Sync: reintento de registros',
+        'sync.silence' => 'Sync: avisos silenciados',
+        'sync.alert.resolve' => 'Sync: alerta resuelta',
+        'sync.explain' => 'Sync: explicación de la IA',
     ];
 
     public function __construct(private readonly Store $store)

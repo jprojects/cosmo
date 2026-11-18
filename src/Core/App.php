@@ -12,6 +12,9 @@ use Cosmo\Controllers\DashboardController;
 use Cosmo\Controllers\InstallationController;
 use Cosmo\Controllers\ReleaseController;
 use Cosmo\Controllers\ServerController;
+use Cosmo\Controllers\SoftwareController;
+use Cosmo\Controllers\SyncApiController;
+use Cosmo\Controllers\SyncController;
 use Cosmo\Controllers\UpdateController;
 use Cosmo\Services\Activity;
 use Cosmo\Services\Apps;
@@ -24,6 +27,13 @@ use Cosmo\Services\Notifier;
 use Cosmo\Services\Operations;
 use Cosmo\Services\QuasarClient;
 use Cosmo\Services\Servers;
+use Cosmo\Services\Sync\Channels;
+use Cosmo\Services\Sync\Explainer;
+use Cosmo\Services\Sync\Resync;
+use Cosmo\Services\Sync\SyncAlerts;
+use Cosmo\Services\Sync\SyncIngest;
+use Cosmo\Services\Sync\SyncMonitor;
+use Cosmo\Services\Sync\SyncStore;
 
 final class App
 {
@@ -66,6 +76,31 @@ final class App
         'campaign-delete' => [CampaignController::class, 'delete', 'manage'],
         'campaign-sync' => [CampaignController::class, 'sync', 'operate'],
 
+        'software' => [SoftwareController::class, 'index', 'view'],
+
+        // Sincronizaciones de las webs de AFI (la API de ingesta va aparte: SyncApiController)
+        'sync' => [SyncController::class, 'dashboard', 'view'],
+        'sync-runs' => [SyncController::class, 'runs', 'view'],
+        'sync-run' => [SyncController::class, 'run', 'view'],
+        'sync-retry' => [SyncController::class, 'retry', 'operate'],
+        'sync-explain' => [SyncController::class, 'explain', 'operate'],
+        'sync-integrations' => [SyncController::class, 'integrations', 'view'],
+        'sync-integration' => [SyncController::class, 'integration', 'view'],
+        'sync-integration-save' => [SyncController::class, 'integrationSave', 'manage'],
+        'sync-integration-delete' => [SyncController::class, 'integrationDelete', 'manage'],
+        'sync-silence' => [SyncController::class, 'silence', 'operate'],
+        'sync-resync' => [SyncController::class, 'resync', 'operate'],
+        'sync-sites' => [SyncController::class, 'sites', 'view'],
+        'sync-site-edit' => [SyncController::class, 'siteEdit', 'manage'],
+        'sync-site-save' => [SyncController::class, 'siteSave', 'manage'],
+        'sync-site-delete' => [SyncController::class, 'siteDelete', 'manage'],
+        'sync-site-rotate' => [SyncController::class, 'siteRotate', 'manage'],
+        'sync-site-test' => [SyncController::class, 'siteTest', 'operate'],
+        'sync-client' => [SyncController::class, 'client', 'view'],
+        'sync-search' => [SyncController::class, 'search', 'view'],
+        'sync-alerts' => [SyncController::class, 'alerts', 'view'],
+        'sync-alert-resolve' => [SyncController::class, 'alertResolve', 'operate'],
+
         // Servidores e instalaciones nuevas por FTP
         'servers' => [ServerController::class, 'index', 'manage'],
         'server-edit' => [ServerController::class, 'edit', 'manage'],
@@ -96,6 +131,8 @@ final class App
     private ?Activity $activity = null;
     private ?Monitor $monitor = null;
     private ?Notifier $notifier = null;
+    private ?SyncStore $syncStore = null;
+    private ?SyncAlerts $syncAlerts = null;
 
     public function __construct(public readonly array $config)
     {
@@ -115,6 +152,13 @@ final class App
         }
 
         $this->securityHeaders();
+        // API de ingesta de las sincronizaciones: index.php/api/v1/… o ?r=sync-api&p=…
+        $pathInfo = (string) ($_SERVER['PATH_INFO'] ?? '');
+        if ($route === 'sync-api' || str_starts_with($pathInfo, '/api/v1/')) {
+            $this->route = 'sync-api';
+            (new SyncApiController($this))->handle($route === 'sync-api' ? (is_string($_GET['p'] ?? null) ? $_GET['p'] : '') : substr($pathInfo, 8));
+            return;
+        }
         if ($route === 'api') {
             // API con token (el MCP de bin/mcp.php): sin sesión ni CSRF
             $this->route = $route;
@@ -216,6 +260,49 @@ final class App
     public function notifier(): Notifier
     {
         return $this->notifier ??= new Notifier((array) ($this->config['notify'] ?? []), (string) ($this->config['app_name'] ?? 'Cosmo'));
+    }
+
+    // ------------------------------------------------------------------ sincronizaciones
+
+    private function syncConfig(): array
+    {
+        return (array) ($this->config['sync'] ?? []);
+    }
+
+    public function syncStore(): SyncStore
+    {
+        return $this->syncStore ??= new SyncStore($this->storageDir('data') . '/sync', new Crypto($this->config['key'] ?? null), $this->syncConfig());
+    }
+
+    public function syncChannels(): Channels
+    {
+        return new Channels($this->syncConfig(), $this->notifier());
+    }
+
+    public function syncAlerts(): SyncAlerts
+    {
+        $url = $this->syncConfig()['public_url'] ?? null;
+        return $this->syncAlerts ??= new SyncAlerts($this->syncStore(), $this->syncChannels(), is_string($url) && $url !== '' ? $url : null);
+    }
+
+    public function syncIngest(): SyncIngest
+    {
+        return new SyncIngest($this->syncStore(), $this->syncAlerts(), $this->syncConfig());
+    }
+
+    public function syncMonitor(): SyncMonitor
+    {
+        return new SyncMonitor($this->syncStore(), $this->syncAlerts(), $this->syncIngest(), $this->syncConfig());
+    }
+
+    public function syncResync(): Resync
+    {
+        return new Resync($this->syncStore());
+    }
+
+    public function syncExplainer(): Explainer
+    {
+        return new Explainer((array) ($this->syncConfig()['ai'] ?? []));
     }
 
     public function localBackups(): LocalBackups
