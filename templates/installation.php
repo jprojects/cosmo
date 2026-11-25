@@ -360,6 +360,8 @@ $urls = [
       </section>
     <?php endif ?>
 
+    <?php if ($afi !== null): ?><?= $this->partial('afi/install_card', ['inst' => $inst, 'afi' => $afi]) ?><?php endif ?>
+
     <?php if ($inst['notes'] !== ''): ?>
       <section class="cs-card">
         <div class="cs-card-head"><h2><?= $this->icon('file-text') ?> Notas</h2></div>

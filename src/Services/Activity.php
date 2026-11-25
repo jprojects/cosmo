@@ -47,6 +47,22 @@ final class Activity
         'sync.silence' => 'Sync: avisos silenciados',
         'sync.alert.resolve' => 'Sync: alerta resuelta',
         'sync.explain' => 'Sync: explicación de la IA',
+        'afi.account.create' => 'AFI Login: cuenta creada',
+        'afi.account.update' => 'AFI Login: cuenta editada',
+        'afi.account.password' => 'AFI Login: contraseña restablecida',
+        'afi.account.reset-otp' => 'AFI Login: 2FA quitado',
+        'afi.account.unlock' => 'AFI Login: cuenta desbloqueada',
+        'afi.account.logout' => 'AFI Login: sesiones cerradas',
+        'afi.account.enable' => 'AFI Login: cuenta activada',
+        'afi.account.disable' => 'AFI Login: cuenta desactivada',
+        'afi.account.delete' => 'AFI Login: cuenta eliminada',
+        'afi.grant' => 'AFI Login: acceso dado',
+        'afi.revoke' => 'AFI Login: acceso quitado',
+        'afi.client.create' => 'AFI Login: aplicación dada de alta',
+        'afi.client.rotate' => 'AFI Login: secreto nuevo',
+        'afi.client.enable' => 'AFI Login: aplicación activada',
+        'afi.client.disable' => 'AFI Login: aplicación desactivada',
+        'afi.client.delete' => 'AFI Login: aplicación quitada',
     ];
 
     public function __construct(private readonly Store $store)

@@ -16,3 +16,7 @@ storage/logs/*
 *.swp
 .DS_Store
 Thumbs.db
+
+# Contraseñas locales (nunca al repositorio)
+credentials.local.md
+credencials.local.md

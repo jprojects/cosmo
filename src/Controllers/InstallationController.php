@@ -49,7 +49,23 @@ final class InstallationController extends Controller
             'history' => $this->app->monitor()->history($inst['id'], 7),
             'activity' => $this->app->activity()->recent(30, $inst['id']),
             'endpoint' => QuasarClient::endpoint($inst, 'status'),
+            'afi' => $this->afiLogin($inst),
         ]);
+    }
+
+    /** «Entrar con AFI» de la instalación (null si AFI Login no está configurado en Cosmo) */
+    private function afiLogin(array $inst): ?array
+    {
+        $afi = $this->app->afiLogin();
+        if (!$afi->configured()) {
+            return null;
+        }
+        try {
+            $client = $afi->clientForInstallation($inst['id']);
+            return ['client' => $client, 'accounts' => $client !== null ? (array) ($afi->client($client['client_id'])['accounts'] ?? []) : [], 'error' => null];
+        } catch (\RuntimeException $e) {
+            return ['client' => null, 'accounts' => [], 'error' => $e->getMessage()];
+        }
     }
 
     public function edit(): void

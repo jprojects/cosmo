@@ -39,6 +39,8 @@ alta para actualizarlas y hacer copias.
   enseña el estado de todas, el detalle de cada ejecución y de cada registro fallido, busca por referencia, avisa si
   una falla o deja de ejecutarse y permite relanzarla o reintentar registros (ver abajo).
 - **Software**: accesos directos a las herramientas internas (Pulsar, SAT, Stellar…), en `software` de la configuración.
+- **AFI Login** (el login único de AFI, `login.aficat.com`): cuentas del personal y de los clientes, a qué instalaciones
+  entra cada una y con qué rol, y activar «Entrar con AFI» en cada instalación (ver abajo).
 - **Avisos por webhook** (Slack/Mattermost, Discord, ntfy o JSON) cuando una instalación cae o se recupera,
   o falla una copia o una actualización.
 - Usuarios en la configuración, con tres roles.
@@ -243,7 +245,7 @@ sigue abierta (cuenta las veces); una ejecución correcta la resuelve y avisa de
 silenciar una integración unas horas.
 
 Canales por integración, configurados en `sync` de `config.local.php`: **webhook** (el de `notify`), **email**
-(`sync.email`: SMTP con STARTTLS/SSL, o `mail()`), **Telegram** (`sync.telegram`: bot y chat) e **incidencia en SAT**
+(`sync.email`: SMTP con STARTTLS/SSL, o `mail()`), **Telegram** (`sync.telegram`: bot, chat y, en un grupo con temas, `thread_id` del topic) e **incidencia en SAT**
 (`sync.helpdesk`: la API de Asteroid con un token personal; el proyecto, el de la ficha de la web o el de por defecto).
 Para que los avisos lleven enlace a la ejecución, `sync.public_url`.
 
@@ -261,6 +263,31 @@ ejecuciones: 180 días (`sync.runs_days`); antes de borrarlo pasa a totales diar
 *Software* enseña tarjetas con los accesos directos a las herramientas internas de AFI. Se definen en `software`
 (`config/config.php`: nombre, URL, descripción e icono de `templates/icons.php`); en `config.local.php` se sustituye
 la lista entera.
+
+## AFI Login
+
+*AFI Login* gestiona el login único de AFI (proyecto `afi-login`, en `login.aficat.com`) con su API de administración:
+
+- **Cuentas**: del personal de AFI (entran con su email y la verificación en dos pasos es obligatoria) y de los clientes
+  (entran con `nom@clients.afi.cat`, sin buzón: si se escribe sin @ se añade el dominio). El **email de contacto** es el
+  real, el que reciben las aplicaciones para los avisos. Al crearla o restablecerla se enseña una sola vez la contraseña
+  provisional, que se cambia al entrar. Quitar el 2FA, desbloquear, cerrar sesiones, desactivar y eliminar; registro de
+  lo que ha hecho cada cuenta.
+- **Accesos**: a una instalación concreta, a todas las de una aplicación o a todo (estos dos, solo el personal), con un
+  rol (`admin`, `editor`, `viewer` u otro que entienda la aplicación).
+- **Aplicaciones**: en la ficha de una instalación, *Activar AFI Login* la da de alta con la URL de vuelta propuesta
+  según la aplicación (`afi_login.callbacks`) y enseña una sola vez el fragmento para su `config.local.php`. Secreto
+  nuevo, desactivar y quitar, desde la ficha o desde la pestaña *Aplicaciones*.
+
+Configuración, en `config.local.php` (el token lo genera `php bin/api-token.php` en AFI Login, que enseña también la línea
+para el `config.local.php` de allí):
+
+```php
+'afi_login' => ['url' => 'https://login.aficat.com', 'token' => '…'],
+```
+
+Consultar, cualquier rol; cambiar, solo `admin`. Lo que se hace queda en la actividad de Cosmo y, con el usuario de Cosmo,
+en el registro de AFI Login.
 
 ## Cómo es una actualización
 

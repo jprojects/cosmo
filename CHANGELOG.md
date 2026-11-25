@@ -2,6 +2,15 @@
 
 Formato: una sección por versión, la más reciente arriba. Cada versión se etiqueta en git como `vX.Y.Z`.
 
+## 0.9.0 — 2026-11-25
+
+- **AFI Login**: gestión del login único de AFI (`login.aficat.com`, AFI Login 0.2.0+) con su API de administración.
+  Cuentas del personal y de los clientes (email de entrada `@clients.afi.cat` y email de contacto aparte), contraseña
+  provisional que se enseña una sola vez, quitar el 2FA, desbloquear, cerrar sesiones, desactivar y eliminar; accesos
+  por instalación, por aplicación o a todo, con rol; registro de cada cuenta. En la ficha de cada instalación, recuadro
+  *AFI Login*: activarlo (con la URL de vuelta propuesta según la aplicación y el fragmento para su `config.local.php`),
+  quién puede entrar, secreto nuevo, desactivar y quitar. Configuración en `afi_login`.
+
 ## 0.8.0 — 2026-11-18
 
 - **Sincronizaciones** de las webs de AFI (ecommerce ↔ FactuSOL, usuarios ↔ Campaign Monitor…): las webs informan con

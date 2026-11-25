@@ -20,6 +20,7 @@ $nav = [
     ...($this->can('manage') ? [['servers', 'Servidores', 'server-cog', ['servers', 'server-edit', 'server-save', 'provision', 'provision-run', 'app-template', 'app-template-save']]] : []),
     ['campaigns', 'Campañas', 'megaphone', ['campaigns', 'campaign-edit', 'campaign-save']],
     ['sync', 'Sincronizaciones', 'arrow-left-right', ['sync', 'sync-runs', 'sync-run', 'sync-integrations', 'sync-integration', 'sync-integration-save', 'sync-sites', 'sync-site-edit', 'sync-site-save', 'sync-search', 'sync-alerts']],
+    ['afi', 'AFI Login', 'key-round', ['afi', 'afi-account', 'afi-account-edit', 'afi-account-save', 'afi-account-action', 'afi-client-edit', 'afi-client-save', 'afi-client-action']],
     ['software', 'Software', 'layout-grid', ['software']],
     ['activity', 'Actividad', 'history', ['activity']],
 ];

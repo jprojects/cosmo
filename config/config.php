@@ -92,6 +92,23 @@ return [
         ['name' => 'Stellar', 'url' => 'https://stellar.aficat.com', 'description' => 'Escáner de vulnerabilidades de webs y código, con informes para resolverlas', 'icon' => 'shield-alert'],
     ],
 
+    // AFI Login (login.aficat.com): cuentas del personal y de los clientes, a qué entran y las aplicaciones que usan el
+    // login. token: el de php bin/api-token.php de AFI Login (su sha256 va en 'admin_api.tokens' de allí).
+    //   client_domain  lo que se añade a las cuentas de cliente si el email no lleva @
+    //   callbacks      ruta de vuelta de cada aplicación, para proponer la redirect_uri al activarlo en una instalación
+    'afi_login' => [
+        'url' => null,                 // https://login.aficat.com
+        'token' => null,
+        'client_domain' => 'clients.afi.cat',
+        'timeout' => 10,
+        'callbacks' => [
+            'neutron' => '/admin/afi-callback.php',
+            'quasar' => '/index.php?r=afi-callback',
+            'nebula' => '/index.php?r=afi-callback',
+            'cosmo' => '/index.php?r=afi-callback',
+        ],
+    ],
+
     // Sincronizaciones de las webs de AFI (ecommerce ↔ FactuSOL, usuarios ↔ Campaign Monitor…). Cada web informa
     // con client/SyncLogger.php a la API de ingesta (?r=sync-api o /api/v1/…). Datos en storage/data/sync/.
     'sync' => [
@@ -114,7 +131,8 @@ return [
             // Sin smtp.host se usa mail() de PHP. secure: tls (STARTTLS, puerto 587) | ssl (puerto 465) | none
             'smtp' => ['host' => null, 'port' => 587, 'user' => null, 'pass' => null, 'secure' => 'tls'],
         ],
-        'telegram' => ['bot_token' => null, 'chat_id' => null],
+        // thread_id: el topic del grupo (grupos con temas); sin él, va al general
+        'telegram' => ['bot_token' => null, 'chat_id' => null, 'thread_id' => null],
         // Incidencia en Asteroid (SAT) con su API: token personal (Perfil → API) y proyecto por defecto
         // (el de cada web, si lo tiene, manda)
         'helpdesk' => ['url' => 'https://sat.aficat.com', 'token' => null, 'project_id' => null, 'priority' => 'normal'],

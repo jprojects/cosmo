@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Cosmo\Core;
 
 use Cosmo\Controllers\ActivityController;
+use Cosmo\Controllers\AfiLoginController;
 use Cosmo\Controllers\ApiController;
 use Cosmo\Controllers\AuthController;
 use Cosmo\Controllers\BackupController;
@@ -17,6 +18,7 @@ use Cosmo\Controllers\SyncApiController;
 use Cosmo\Controllers\SyncController;
 use Cosmo\Controllers\UpdateController;
 use Cosmo\Services\Activity;
+use Cosmo\Services\AfiLogin;
 use Cosmo\Services\Apps;
 use Cosmo\Services\AppTemplates;
 use Cosmo\Services\Campaigns;
@@ -77,6 +79,18 @@ final class App
         'campaign-sync' => [CampaignController::class, 'sync', 'operate'],
 
         'software' => [SoftwareController::class, 'index', 'view'],
+
+        // AFI Login (login.aficat.com): cuentas, accesos y aplicaciones
+        'afi' => [AfiLoginController::class, 'index', 'view'],
+        'afi-account' => [AfiLoginController::class, 'account', 'view'],
+        'afi-account-edit' => [AfiLoginController::class, 'accountEdit', 'manage'],
+        'afi-account-save' => [AfiLoginController::class, 'accountSave', 'manage'],
+        'afi-account-action' => [AfiLoginController::class, 'accountAction', 'manage'],
+        'afi-grant-save' => [AfiLoginController::class, 'grantSave', 'manage'],
+        'afi-grant-delete' => [AfiLoginController::class, 'grantDelete', 'manage'],
+        'afi-client-edit' => [AfiLoginController::class, 'clientEdit', 'manage'],
+        'afi-client-save' => [AfiLoginController::class, 'clientSave', 'manage'],
+        'afi-client-action' => [AfiLoginController::class, 'clientAction', 'manage'],
 
         // Sincronizaciones de las webs de AFI (la API de ingesta va aparte: SyncApiController)
         'sync' => [SyncController::class, 'dashboard', 'view'],
@@ -255,6 +269,11 @@ final class App
     public function campaigns(): Campaigns
     {
         return new Campaigns($this->store, $this->installations(), $this->monitor(), $this->client());
+    }
+
+    public function afiLogin(): AfiLogin
+    {
+        return new AfiLogin((array) ($this->config['afi_login'] ?? []), $this->version());
     }
 
     public function notifier(): Notifier
