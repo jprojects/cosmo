@@ -32,7 +32,7 @@ declare(strict_types=1);
  */
 final class AfiLoginClient
 {
-    public const VERSION = '0.1.0';
+    public const VERSION = '0.1.1';
     private const SESSION = '_afi_login';
     private const MAX_PENDING = 5;
     private const PENDING_TTL = 900;
@@ -177,7 +177,9 @@ final class AfiLoginClient
         } else {
             $ctx = stream_context_create(['http' => ['method' => 'POST', 'header' => implode("\r\n", $headers), 'content' => $body, 'timeout' => $timeout, 'ignore_errors' => true, 'follow_location' => 0]]);
             $raw = @file_get_contents($url, false, $ctx);
-            $status = isset($http_response_header[0]) && preg_match('~\s(\d{3})\s~', $http_response_header[0], $m) ? (int) $m[1] : 0;
+            // PHP 8.5+: http_get_last_response_headers(); antes, la variable local $http_response_header (sin nombrarla: en 8.5 es obsoleta)
+            $headers = function_exists('http_get_last_response_headers') ? (array) http_get_last_response_headers() : (array) (get_defined_vars()['http_response_header'] ?? []);
+            $status = isset($headers[0]) && preg_match('~\s(\d{3})\s~', (string) $headers[0], $m) ? (int) $m[1] : 0;
             if ($raw === false) {
                 throw new AfiLoginException('AFI Login: no responde', 'unreachable');
             }

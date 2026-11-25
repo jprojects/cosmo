@@ -2,6 +2,10 @@
 
 Formato: una sección por versión, la más reciente arriba. Cada versión se etiqueta en git como `vX.Y.Z`.
 
+## 0.10.1 — 2026-11-25
+
+- `AfiLoginClient.php` 0.1.1 (de AFI Login 0.2.2): sin el aviso de obsoleto de PHP 8.5 al entrar con AFI.
+
 ## 0.10.0 — 2026-11-25
 
 - **Entrar con AFI**: con `afi_login.client_id` y `client_secret`, la entrada ofrece el login único de AFI junto al usuario
