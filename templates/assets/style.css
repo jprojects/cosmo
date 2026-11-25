@@ -274,6 +274,11 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 .cs-login-brand p { margin: 0; color: var(--text-muted); font-size: 12px; }
 .cs-login .cs-form { gap: 12px; }
 .cs-login .cs-btn { width: 100%; height: 34px; }
+.cs-login .cs-login-afi { height: 38px; margin-bottom: 4px; }
+.cs-login-or { display: flex; align-items: center; gap: 10px; margin: 14px 0; color: var(--text-muted); font-size: 12px; }
+.cs-login-or::before, .cs-login-or::after { content: ""; flex: 1; border-top: 1px solid var(--border); }
+.cs-login-out { margin-bottom: 14px; }
+.cs-login-out a { display: block; margin-top: 4px; font-weight: 600; }
 
 /* ------------------------------------------------------------------ responsive */
 

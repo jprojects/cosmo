@@ -38,6 +38,49 @@ final class AfiLogin
         return isset($paths[$app]) && is_string($paths[$app]) ? $paths[$app] : null;
     }
 
+    // ---------------------------------------------------------------- «Entrar con AFI» en el propio Cosmo
+
+    /** Cliente OIDC de Cosmo, o null si no tiene client_id y client_secret (entonces solo hay el login de siempre). */
+    public function oidcClient(): ?\AfiLoginClient
+    {
+        if (empty($this->config['url']) || empty($this->config['client_id']) || empty($this->config['client_secret'])) {
+            return null;
+        }
+        require_once CS_ROOT . '/src/Lib/AfiLoginClient.php';
+        return new \AfiLoginClient([
+            'issuer' => $this->url(),
+            'client_id' => (string) $this->config['client_id'],
+            'client_secret' => (string) $this->config['client_secret'],
+            'redirect_uri' => $this->redirectUri(),
+            'timeout' => (int) ($this->config['timeout'] ?? 10),
+        ]);
+    }
+
+    /** Tiene que coincidir exactamente con la registrada en AFI Login */
+    public function redirectUri(): string
+    {
+        return (string) ($this->config['redirect_uri'] ?? '') ?: self::baseUrl() . '/index.php?r=afi-callback';
+    }
+
+    public function postLogoutUri(): string
+    {
+        return (string) ($this->config['post_logout_uri'] ?? '') ?: self::baseUrl() . '/index.php?r=login';
+    }
+
+    public function require2fa(): bool
+    {
+        return ($this->config['require_2fa'] ?? true) !== false;
+    }
+
+    /** https://cosmo.aficat.com (o con la carpeta, si Cosmo no está en la raíz del dominio) */
+    private static function baseUrl(): string
+    {
+        $https = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+        $host = (string) ($_SERVER['HTTP_HOST'] ?? 'localhost');
+        $dir = rtrim(str_replace('\\', '/', dirname((string) (parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?: '/') . 'x')), '/');
+        return ($https ? 'https' : 'http') . '://' . $host . $dir;
+    }
+
     // ---------------------------------------------------------------- llamadas
 
     public function status(): array

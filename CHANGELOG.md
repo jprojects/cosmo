@@ -2,6 +2,13 @@
 
 Formato: una sección por versión, la más reciente arriba. Cada versión se etiqueta en git como `vX.Y.Z`.
 
+## 0.10.0 — 2026-11-25
+
+- **Entrar con AFI**: con `afi_login.client_id` y `client_secret`, la entrada ofrece el login único de AFI junto al usuario
+  y la contraseña de siempre. Cada usuario se vincula con `afi` (el email de su cuenta de AFI); el rol sigue saliendo de la
+  configuración. Exige haber entrado con verificación en dos pasos (`afi_login.require_2fa`). Usuarios solo con `afi`,
+  sin contraseña. Al salir, enlace para salir también de AFI Login.
+
 ## 0.9.0 — 2026-11-25
 
 - **AFI Login**: gestión del login único de AFI (`login.aficat.com`, AFI Login 0.2.0+) con su API de administración.

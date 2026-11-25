@@ -17,6 +17,8 @@ return [
     // role: admin (todo, incluido dar de alta instalaciones) | operator (copias, actualizaciones,
     //       mantenimiento) | viewer (solo consulta)
     // api_token (opcional): sha256 del token de la API para el MCP de Claude Code (php bin/api-token.php)
+    // afi (opcional): email con que entra en AFI Login, para «Entrar con AFI». Un usuario solo con afi (sin password)
+    //       solo puede entrar así.
     'users' => [
         // 'kim' => ['name' => 'Kim', 'email' => 'kim@example.com', 'password' => '$2y$12$…', 'role' => 'admin'],
     ],
@@ -100,6 +102,14 @@ return [
         'url' => null,                 // https://login.aficat.com
         'token' => null,
         'client_domain' => 'clients.afi.cat',
+        // «Entrar con AFI» en el propio Cosmo: el cliente de Cosmo en AFI Login (sin ellos, solo el login de siempre).
+        // redirect_uri y post_logout_uri: por defecto <URL de Cosmo>/index.php?r=afi-callback y ?r=login (tienen que estar
+        // registradas así en AFI Login). require_2fa: solo deja entrar si se ha entrado en AFI con verificación en dos pasos.
+        'client_id' => null,
+        'client_secret' => null,
+        'redirect_uri' => null,
+        'post_logout_uri' => null,
+        'require_2fa' => true,
         'timeout' => 10,
         'callbacks' => [
             'neutron' => '/admin/afi-callback.php',

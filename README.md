@@ -289,6 +289,23 @@ para el `config.local.php` de allí):
 Consultar, cualquier rol; cambiar, solo `admin`. Lo que se hace queda en la actividad de Cosmo y, con el usuario de Cosmo,
 en el registro de AFI Login.
 
+### Entrar en Cosmo con AFI
+
+Cosmo es también una aplicación de AFI Login: con `client_id` y `client_secret` en `afi_login` la página de entrada
+ofrece *Entrar con AFI* además del usuario y la contraseña de siempre. Cada usuario se vincula con su cuenta de AFI
+(el email con que entra allí) y el rol sigue siendo el de la configuración de Cosmo:
+
+```php
+'users' => ['kim' => ['name' => 'Kim', 'password' => '$2y$…', 'afi' => 'kim@aficat.com', 'role' => 'admin']],
+'afi_login' => ['url' => 'https://login.aficat.com', 'token' => '…', 'client_id' => 'cosmo', 'client_secret' => '…'],
+```
+
+En AFI Login, el cliente de Cosmo tiene como URL de vuelta `<URL de Cosmo>/index.php?r=afi-callback` y como URL
+después de salir `<URL de Cosmo>/index.php?r=login`; la cuenta necesita acceso a ese cliente (el personal con acceso a
+todo ya lo tiene). Por defecto solo deja entrar si se ha entrado en AFI con la verificación en dos pasos
+(`afi_login.require_2fa`). Un usuario con `afi` y sin `password` solo puede entrar con AFI. Al salir de Cosmo se ofrece
+salir también de AFI Login (si no, en ese navegador se vuelve a entrar sin contraseña mientras dure su sesión).
+
 ## Cómo es una actualización
 
 Desde la ficha (o varias a la vez desde el panel), Cosmo:

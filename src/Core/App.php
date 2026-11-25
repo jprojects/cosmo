@@ -43,6 +43,8 @@ final class App
     private const ROUTES = [
         'login' => [AuthController::class, 'login', null],
         'logout' => [AuthController::class, 'logout', null],
+        'afi-start' => [AuthController::class, 'afiStart', null],
+        'afi-callback' => [AuthController::class, 'afiCallback', null],
 
         'home' => [DashboardController::class, 'index', 'view'],
         'check' => [DashboardController::class, 'check', 'operate'],

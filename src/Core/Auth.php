@@ -60,7 +60,8 @@ final class Auth
         $def = $this->definition($username);
         $hash = is_string($def['password'] ?? null) ? $def['password'] : null;
         // Con usuario inexistente también se calcula un hash: mismo tiempo de respuesta
-        $ok = password_verify($password, $hash ?? self::DUMMY_HASH);
+        // Sin hash (usuario que solo entra con AFI Login) se calcula igual, pero nunca vale
+        $ok = password_verify($password, $hash ?? self::DUMMY_HASH) && $hash !== null;
 
         $this->store->update(self::ATTEMPTS, function (array $all) use ($keys, $ok, $max, $lockout): array {
             $now = time();
@@ -113,17 +114,53 @@ final class Auth
         return null;
     }
 
+    /**
+     * Usuario de Cosmo vinculado a una cuenta de AFI Login: en config 'users', 'afi' es el email con que entra en
+     * AFI Login (el preferred_username que devuelve).
+     */
+    public function usernameForAfi(string $afiEmail): ?string
+    {
+        $afiEmail = mb_strtolower(trim($afiEmail));
+        if ($afiEmail === '') {
+            return null;
+        }
+        foreach ((array) ($this->config['users'] ?? []) as $username => $def) {
+            if (is_array($def) && mb_strtolower(trim((string) ($def['afi'] ?? ''))) === $afiEmail && $this->definition((string) $username) !== null) {
+                return (string) $username;
+            }
+        }
+        return null;
+    }
+
+    /** Inicia la sesión de un usuario ya autenticado por otra vía (AFI Login). */
+    public function loginAs(string $username, string $method): bool
+    {
+        $def = $this->definition($username);
+        if ($def === null) {
+            return false;
+        }
+        Session::reset();
+        Session::set('user', $username);
+        Session::set('last_seen', time());
+        Session::set('login_at', time());
+        Session::set('auth_method', $method);
+        $this->user = $this->makeUser($username, $def);
+        $this->loaded = true;
+        return true;
+    }
+
     public function logout(): void
     {
         Session::reset();
         $this->user = null;
     }
 
+    /** Usuario activo de la configuración: con contraseña o vinculado a AFI Login (o las dos cosas). */
     private function definition(string $username): ?array
     {
         $users = (array) ($this->config['users'] ?? []);
         $def = $users[$username] ?? null;
-        return is_array($def) && !empty($def['password']) && ($def['active'] ?? true) ? $def : null;
+        return is_array($def) && (!empty($def['password']) || !empty($def['afi'])) && ($def['active'] ?? true) ? $def : null;
     }
 
     private function makeUser(string $username, array $def): User
