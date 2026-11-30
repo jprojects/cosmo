@@ -2,6 +2,12 @@
 
 Formato: una sección por versión, la más reciente arriba. Cada versión se etiqueta en git como `vX.Y.Z`.
 
+## 0.10.2 — 2026-11-30
+
+- AFI Login: la URL de vuelta que se propone para una tienda Nebula es la de su gestión (`/admin/index.php?r=afi-callback`;
+  antes, la de la tienda, que no la atiende). Pulsar (`/afi-callback.php`) y Stellar (`/index.php?r=afi-callback`) en la
+  lista de aplicaciones de los clientes de AFI Login.
+
 ## 0.10.1 — 2026-11-25
 
 - `AfiLoginClient.php` 0.1.1 (de AFI Login 0.2.2): sin el aviso de obsoleto de PHP 8.5 al entrar con AFI.

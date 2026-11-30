@@ -114,7 +114,9 @@ return [
         'callbacks' => [
             'neutron' => '/admin/afi-callback.php',
             'quasar' => '/index.php?r=afi-callback',
-            'nebula' => '/index.php?r=afi-callback',
+            'nebula' => '/admin/index.php?r=afi-callback',     // la gestión de la tienda
+            'stellar' => '/index.php?r=afi-callback',
+            'pulsar' => '/afi-callback.php',
             'cosmo' => '/index.php?r=afi-callback',
         ],
     ],

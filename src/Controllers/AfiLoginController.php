@@ -383,7 +383,7 @@ final class AfiLoginController extends Controller
         foreach ($this->app->apps()->all() as $id => $a) {
             $out[$id] = $a['name'];
         }
-        return $out + ['cosmo' => 'Cosmo', 'asteroid' => 'Asteroid'];
+        return $out + ['cosmo' => 'Cosmo', 'asteroid' => 'Asteroid', 'pulsar' => 'Pulsar', 'stellar' => 'Stellar'];
     }
 
     private function log(string $action, string $email, string $detail = ''): void
