@@ -60,7 +60,7 @@ final class SyncPanelResync
             return;
         }
         if ($allowed !== null && !in_array($integration, $allowed, true)) {
-            self::respond(404, ['ok' => false, 'error' => "Esta web no relanza «$integration»"]);
+            self::respond(404, ['ok' => false, 'error' => "Esta web no relanza «{$integration}»"]);
             return;
         }
         $refs = null;
