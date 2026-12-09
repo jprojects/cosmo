@@ -32,7 +32,8 @@ declare(strict_types=1);
  */
 final class AfiLoginClient
 {
-    public const VERSION = '0.1.1';
+    public const VERSION = '0.1.2';
+    private const MIN_TIMEOUT = 30;
     private const SESSION = '_afi_login';
     private const MAX_PENDING = 5;
     private const PENDING_TTL = 900;
@@ -153,24 +154,34 @@ final class AfiLoginClient
         $url = $this->issuer . $path;
         $body = http_build_query($fields, '', '&');
         $auth = 'Basic ' . base64_encode(rawurlencode($this->config['client_id']) . ':' . rawurlencode($this->config['client_secret']));
-        $timeout = (int) ($this->config['timeout'] ?? 10);
+        // Al menos MIN_TIMEOUT aunque la aplicación pida menos: el hosting a veces tarda y cortar antes es peor
+        $timeout = max(self::MIN_TIMEOUT, (int) ($this->config['timeout'] ?? self::MIN_TIMEOUT));
         $headers = ['Authorization: ' . $auth, 'Content-Type: application/x-www-form-urlencoded', 'Accept: application/json', 'User-Agent: AfiLoginClient/' . self::VERSION];
 
         if (function_exists('curl_init')) {
-            $ch = curl_init($url);
-            curl_setopt_array($ch, [
-                CURLOPT_POST => true,
-                CURLOPT_POSTFIELDS => $body,
-                CURLOPT_HTTPHEADER => $headers,
-                CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_TIMEOUT => $timeout,
-                CURLOPT_CONNECTTIMEOUT => 5,
-                CURLOPT_FOLLOWLOCATION => false,
-                CURLOPT_PROTOCOLS => CURLPROTO_HTTPS | CURLPROTO_HTTP,
-            ]);
-            $raw = curl_exec($ch);
-            $status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-            $err = curl_error($ch);
+            // Un reintento, solo si la petición no ha llegado a enviarse (no se ha podido conectar): si el servidor
+            // ya la ha recibido, repetirla gastaría el código dos veces y el login anularía los tokens.
+            for ($try = 1; ; $try++) {
+                $ch = curl_init($url);
+                curl_setopt_array($ch, [
+                    CURLOPT_POST => true,
+                    CURLOPT_POSTFIELDS => $body,
+                    CURLOPT_HTTPHEADER => $headers,
+                    CURLOPT_RETURNTRANSFER => true,
+                    CURLOPT_TIMEOUT => $timeout,
+                    CURLOPT_CONNECTTIMEOUT => 15,
+                    CURLOPT_FOLLOWLOCATION => false,
+                    CURLOPT_PROTOCOLS => CURLPROTO_HTTPS | CURLPROTO_HTTP,
+                ]);
+                $raw = curl_exec($ch);
+                $status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+                $err = curl_error($ch);
+                $sent = (float) curl_getinfo($ch, CURLINFO_PRETRANSFER_TIME) > 0;
+                if ($raw !== false || $sent || $try >= 2) {
+                    break;
+                }
+                usleep(500000);
+            }
             if ($raw === false) {
                 throw new AfiLoginException('AFI Login: no responde (' . $err . ')', 'unreachable');
             }

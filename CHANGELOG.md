@@ -2,6 +2,11 @@
 
 Formato: una sección por versión, la más reciente arriba. Cada versión se etiqueta en git como `vX.Y.Z`.
 
+## 0.10.3 — 2026-12-09
+
+- AfiLoginClient 0.1.2: espera al menos 30 s la respuesta de AFI Login (antes 10: con el hosting lento daba «AFI Login
+  no responde») y reintenta una vez si no ha podido conectar. `afi_login.timeout` por defecto, 30.
+
 ## 0.10.2 — 2026-11-30
 
 - AFI Login: la URL de vuelta que se propone para una tienda Nebula es la de su gestión (`/admin/index.php?r=afi-callback`;

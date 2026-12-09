@@ -110,7 +110,7 @@ return [
         'redirect_uri' => null,
         'post_logout_uri' => null,
         'require_2fa' => true,
-        'timeout' => 10,
+        'timeout' => 30,
         'callbacks' => [
             'neutron' => '/admin/afi-callback.php',
             'quasar' => '/index.php?r=afi-callback',
